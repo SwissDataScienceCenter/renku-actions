@@ -60,7 +60,17 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" "/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}"
+        pr_text=$(gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" "/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}" | jq '.body')
+        pr_contains_string=$(echo $pr_text | jq 'test("${{ inputs.string }}")' || echo "false")
+        echo "pr-contains-string=$pr_contains_string"
+      shell: bash
+    - id: dev-fail
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        pr_text=$(gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" "/repos/${GITHUB_REPOSITORY}/pulls/9${{ inputs.pr_ref }}" | jq '.body')
+        pr_contains_string=$(echo $pr_text | jq 'test("${{ inputs.string }}")' || echo "false")
+        echo "pr-contains-string=$pr_contains_string"
       shell: bash
     - id: check-string
       run: |
