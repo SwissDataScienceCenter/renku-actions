@@ -56,6 +56,10 @@ outputs:
 runs:
   using: "composite"
   steps:
+    - id: dev
+      run: |
+        gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" "/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}"
+      shell: bash
     - id: check-string
       run: |
         echo "Target PR: https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}"
