@@ -57,9 +57,11 @@ runs:
   using: "composite"
   steps:
     - id: check-string
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
-        echo "Target PR: https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}"
-        pr_text=$(curl -s https://api.github.com/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }} | jq '.body')
+        echo "Target PR: /repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}"
+        pr_text=$(gh api -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2026-03-10" "/repos/${GITHUB_REPOSITORY}/pulls/${{ inputs.pr_ref }}" | jq '.body')
         pr_contains_string=$(echo $pr_text | jq 'test("${{ inputs.string }}")' || echo "false")
         echo "pr-contains-string=$pr_contains_string" >> $GITHUB_OUTPUT
         echo "String found: $pr_contains_string"
