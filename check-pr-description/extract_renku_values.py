@@ -1,4 +1,7 @@
-"""Extract the content of the first ```renku-values fenced code block from a PR description.
+"""Extract the extra helm values from a PR description.
+
+The values are taken from the first ```yaml fenced code block whose first line is
+the comment `# renku-values` (or `#renku-values`).
 
 The PR description is read from stdin and the content of the block (if any) is
 written to stdout. Nothing is written if there is no such block.
@@ -7,7 +10,9 @@ written to stdout. Nothing is written if there is no such block.
 import re
 import sys
 
-RENKU_VALUES_BLOCK = re.compile(r"^```renku-values\n(.*?)^```", re.MULTILINE | re.DOTALL)
+RENKU_VALUES_BLOCK = re.compile(
+    r"^```yaml\n# ?renku-values\n(.*?)^```", re.MULTILINE | re.DOTALL
+)
 
 
 def extract_renku_values(body: str) -> str:

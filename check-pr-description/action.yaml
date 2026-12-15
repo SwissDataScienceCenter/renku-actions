@@ -45,7 +45,7 @@ outputs:
     description: reference to the new amalthea operator helm chart
     value: ${{ steps.check-string.outputs.amalthea-sessions}}
   extra-values:
-    description: "extra helm values (YAML) read from the first ```renku-values fenced code block in the PR description"
+    description: "extra helm values (YAML) read from the first ```yaml code block in the PR description that starts with a '# renku-values' comment line"
     value: ${{ steps.check-string.outputs.extra-values }}
   test-enabled:
     description: whether the acceptance tests should run or not. Default is true
