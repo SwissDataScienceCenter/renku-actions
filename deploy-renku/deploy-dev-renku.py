@@ -164,14 +164,29 @@ def configure_component_versions(component_versions: dict, values_file: Path) ->
     return patches
 
 
+def parse_extra_values(extra_values):
+    """Parse the extra values (a YAML document) into a dictionary."""
+    if not extra_values or not extra_values.strip():
+        return {}
+    parsed = yaml.load(extra_values, Loader=yaml.SafeLoader)
+    if parsed is None:
+        return {}
+    if not isinstance(parsed, dict):
+        raise ValueError(
+            f"The extra values must be a YAML mapping, got {type(parsed).__name__}"
+        )
+    return parsed
+
+
 def set_rp_version(values_file, extra_values):
     """Set appropriate renku-python release candidate version in values if full version isn't released yet."""
     with open(values_file) as f:
         values = yaml.load(f, Loader=yaml.SafeLoader)
 
-    if values.get("global", {}).get("renku", {}).get("cli_version") or (
-        extra_values and "global.renku.cli_version" in extra_values
-    ):
+    def _cli_version(vals):
+        return ((vals.get("global") or {}).get("renku") or {}).get("cli_version")
+
+    if _cli_version(values) or _cli_version(extra_values):
         print("CLI version for new projects is overridden in values file.")
         return
 
@@ -220,7 +235,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--extra-values",
-        help="Set additional values (comma-separated)",
+        help="Additional helm values as a YAML document",
         default=os.environ.get("extra_values"),
     )
     parser.add_argument(
@@ -228,6 +243,7 @@ if __name__ == "__main__":
     )
 
     args = parser.parse_args()
+    extra_values = parse_extra_values(args.extra_values)
     component_versions = {
         a: b for a, b in vars(args).items() if a.replace("_", "-") in components
     }
@@ -251,7 +267,7 @@ if __name__ == "__main__":
     renku_req.chartpress()
 
     ## 4. set renku-python release candidate version if applicable
-    set_rp_version(args.values_file, args.extra_values)
+    set_rp_version(args.values_file, extra_values)
 
     ## 5. deploy
     values_file = args.values_file
@@ -284,8 +300,13 @@ if __name__ == "__main__":
         ]
 
     # pass additional values to the deployment
-    if args.extra_values:
-        helm_command += ["--set", args.extra_values]
+    if extra_values:
+        extra_values_file = tempdir / "extra-values.yaml"
+        with open(extra_values_file, "w") as f:
+            yaml.dump(extra_values, f, default_flow_style=False)
+        print("*** Extra values ***")
+        print(yaml.dump(extra_values, default_flow_style=False))
+        helm_command += ["-f", str(extra_values_file)]
 
     # deploy the main chart
     check_call(

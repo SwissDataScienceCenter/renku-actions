@@ -45,7 +45,7 @@ outputs:
     description: reference to the new amalthea operator helm chart
     value: ${{ steps.check-string.outputs.amalthea-sessions}}
   extra-values:
-    description: "extra values passed to helm; separate multiple values with commas: key1=val1,key2=val2"
+    description: "extra helm values (YAML) read from the first ```yaml code block in the PR description that starts with a '# renku-values' comment line"
     value: ${{ steps.check-string.outputs.extra-values }}
   test-enabled:
     description: whether the acceptance tests should run or not. Default is true
@@ -119,14 +119,20 @@ runs:
             if [[ $command =~ $match ]]; then
               test_slow_enabled=true
             fi
-            match="extra-values=(\S*)"
-            if [[ $command =~ $match ]]; then
-              echo "extra values: ${BASH_REMATCH[1]}"
-              echo "extra-values=${BASH_REMATCH[1]}" >> $GITHUB_OUTPUT
-            fi
           else
             echo "No command found"
           fi
+        fi
+        extra_values=$(echo "$pr_text" | jq -r '. // ""' | python3 "${{ github.action_path }}/extract_renku_values.py")
+        if [ -n "$extra_values" ]; then
+          echo "Extra values found in renku-values block:"
+          echo "$extra_values"
+          delimiter="EOF_$(openssl rand -hex 16)"
+          {
+            echo "extra-values<<${delimiter}"
+            echo "$extra_values"
+            echo "${delimiter}"
+          } >> $GITHUB_OUTPUT
         fi
         echo "Test enabled: $test_enabled"
         echo "test-enabled=${test_enabled}" >> $GITHUB_OUTPUT

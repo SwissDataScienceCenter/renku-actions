@@ -35,17 +35,28 @@ will deploy the tag `0.11.9` of `renku-ui` and the tip of the `master` branch of
 
 ### Passing in additional values
 
-You may pass in additional ad-hoc values to the deployment by using the `extra-values` option.
-For example:
+You may pass in additional ad-hoc helm values to the deployment by adding a `yaml`
+fenced code block anywhere in the PR description whose first line is the comment
+`# renku-values` (`#renku-values` also works). The rest of the block must be a YAML
+mapping, in the same format as a helm values file. For example:
 
-```
-/deploy extra-values=tests.image.tag=my-test,core.sentry.env=feature
-```
+````
+/deploy renku-ui=0.11.9
 
-Note that you can pass in multiple values, but they must be in the same string,
-separated by a comma and without whitespaces. Check out [the helm docs](https://helm.sh/docs/intro/using_helm/#the-format-and-limitations-of---set)
-for information on how to provide more complex values - such as an entire array - through
-the `extra-values` option.
+```yaml
+# renku-values
+sshProxy:
+  enabled: true
+tests:
+  image:
+    tag: my-test
+```
+````
+
+The content of the block is exposed through the `extra-values` output and is
+passed to helm as an additional values file (`-f`), so it takes precedence over
+the default values. Only the first such block in the description is used; `yaml`
+blocks without the `# renku-values` comment are ignored.
 
 ### Skipping tests
 
