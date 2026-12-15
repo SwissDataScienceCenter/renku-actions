@@ -37,8 +37,9 @@ will deploy the tag `0.11.9` of `renku-ui` and the tip of the `master` branch of
 
 You may pass in additional ad-hoc helm values to the deployment by adding a `yaml`
 fenced code block anywhere in the PR description whose first line is the comment
-`# renku-values` (`#renku-values` also works). The rest of the block must be a YAML
-mapping, in the same format as a helm values file. For example:
+`# renku-values` (any number of spaces before and after `#` is fine, e.g. `#renku-values`).
+The rest of the block must be a YAML mapping, in the same format as a helm values
+file. For example:
 
 ````
 /deploy renku-ui=0.11.9
